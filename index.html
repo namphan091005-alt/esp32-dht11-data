@@ -42,4 +42,42 @@
   </div>
 
   <script>
-    const API_URL = "
+    const API_URL = "https://api.github.com/repos/namphan091005-alt/esp32-dht11-data/contents/data.json";
+
+    async function loadData() {
+      const timeEl = document.getElementById("time");
+      timeEl.textContent = "Cập nhật: Đang tải dữ liệu mới...";
+      try {
+        const res = await fetch(API_URL + "?t=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+
+        const fileData = await res.json();
+        if (!fileData.content) throw new Error("Thiếu trường content");
+
+        const jsonText = atob(fileData.content.replace(/\n/g, ""));
+        const data = JSON.parse(jsonText);
+
+        if (typeof data.temperature === "number") {
+          document.getElementById("temp").textContent = data.temperature.toFixed(1) + " °C";
+        }
+        if (typeof data.humidity === "number") {
+          document.getElementById("hum").textContent = data.humidity.toFixed(1) + " %";
+        }
+
+        const syncedTime = data.timestamp || data.time || data.updated_at;
+        if (syncedTime) {
+          timeEl.textContent = "Cập nhật: " + syncedTime;
+        } else {
+          timeEl.textContent = "Cập nhật (giờ máy): " + new Date().toLocaleTimeString("vi-VN");
+        }
+      } catch (e) {
+        console.error(e);
+        timeEl.textContent = "Lỗi tải dữ liệu từ GitHub!";
+      }
+    }
+
+    loadData();
+    setInterval(loadData, 10000);
+  </script>
+</body>
+</html>
