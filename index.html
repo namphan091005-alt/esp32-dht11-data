@@ -46,23 +46,38 @@
 
     async function loadData() {
       const timeEl = document.getElementById("time");
-      timeEl.textContent = "Đang tải dữ liệu mới...";
+      timeEl.textContent = "Cập nhật: Đang tải dữ liệu mới...";
       try {
         const res = await fetch(API_URL + "?t=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+
         const fileData = await res.json();
+        if (!fileData.content) throw new Error("Thiếu trường content");
+
         const jsonText = atob(fileData.content.replace(/\n/g, ""));
         const data = JSON.parse(jsonText);
 
-        document.getElementById("temp").textContent = data.temperature.toFixed(1) + " °C";
-        document.getElementById("hum").textContent = data.humidity.toFixed(1) + " %";
-        timeEl.textContent = "Cập nhật: " + data.timestamp;
+        if (typeof data.temperature === "number") {
+          document.getElementById("temp").textContent = data.temperature.toFixed(1) + " °C";
+        }
+        if (typeof data.humidity === "number") {
+          document.getElementById("hum").textContent = data.humidity.toFixed(1) + " %";
+        }
+
+        const syncedTime = data.timestamp || data.time || data.updated_at;
+        if (syncedTime) {
+          timeEl.textContent = "Cập nhật: " + syncedTime;
+        } else {
+          timeEl.textContent = "Cập nhật (giờ máy): " + new Date().toLocaleTimeString("vi-VN");
+        }
       } catch (e) {
+        console.error(e);
         timeEl.textContent = "Lỗi tải dữ liệu từ GitHub!";
       }
     }
 
     loadData();
-    setInterval(loadData, 10000); // Tự làm mới mỗi 10 giây (đồng bộ với ESP32)
+    setInterval(loadData, 10000);
   </script>
 </body>
 </html>
